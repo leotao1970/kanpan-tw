@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 台股全市场行情抓取：上市(证交所 mis 分批) + 上柜(柜买 OpenAPI) + 4 指数 → data.json
-# 输出 stocks 为数组，页面直接整表重建。代码清单优先读 tse_codes.json / /tmp 缓存，缺失时扫 mis 生成并缓存。
+# 台股全市场行情：上市(TWSE mis 分批) + 上柜(TPEx OpenAPI) + 4 指数 → data.json（stocks 数组）
+# 代码清单：tse_codes.json → /tmp 缓存 → TWSE OpenAPI → 扫 mis
 import json, os, sys, urllib.request, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +39,23 @@ def load_codes():
             except Exception:
                 pass
     out = {}
+    try:
+        raw = json.loads(fetch('https://openapi.twse.com.tw/v1/opendata/t187ap03_L', timeout=15,
+                               headers={'User-Agent': 'Mozilla/5.0'}))
+        for r in raw:
+            c = str(r.get('公司代號') or '').strip()
+            n = str(r.get('公司簡稱') or '').strip()
+            if len(c) == 4 and c.isdigit() and n:
+                out[c] = n
+        print('openapi codes', len(out), flush=True)
+    except Exception as e:
+        print('openapi codes fail', str(e)[:50], flush=True)
+    if len(out) > 500:
+        try:
+            json.dump(out, open('/tmp/tse_codes.json', 'w', encoding='utf-8'), ensure_ascii=False)
+        except Exception:
+            pass
+        return [(c, n) for c, n in out.items()]
     codes = [str(i) for i in range(1101, 9999)]
     for i in range(0, len(codes), 60):
         part = codes[i:i + 60]
