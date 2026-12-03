@@ -1,0 +1,30 @@
+name: loop-quotes
+on:
+  schedule:
+    - cron: '50 0 * * 1-5'
+  push:
+    paths: ['.loop-trigger']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - name: Market hours loop
+        run: |
+          git config user.name "kanpan-bot"
+          git config user.email "kanpan-bot@users.noreply.github.com"
+          end=$(( $(date -u +%s) + 18000 ))
+          while [ $(date -u +%s) -lt $end ]; do
+            python3 fetch_twse.py data.json || true
+            if ! git diff --quiet data.json; then
+              git add data.json
+              git commit -q -m "q $(date -u +%H:%M)" || true
+              git pull --rebase -q origin main || true
+              git push -q origin HEAD:main || true
+            fi
+            sleep 300
+          done
