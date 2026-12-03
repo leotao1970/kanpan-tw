@@ -1,0 +1,25 @@
+name: seed-page
+on:
+  push:
+    paths: ['.seed-trigger']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download page
+        run: curl -sL -o index.html "https://aka.doubaocdn.com/s/I4Qq26WWan"
+      - name: Verify
+        run: |
+          wc -c index.html
+          grep -q "实时数据层" index.html
+      - name: Commit
+        run: |
+          git config user.name "kanpan-bot"
+          git config user.email "kanpan-bot@users.noreply.github.com"
+          git add index.html
+          git commit -m "seed index.html"
+          git push
