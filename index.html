@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>明鉴即时看盘台 · 台股 v2.2 实时</title>
+<style>
+:root{
+  --bg:#F5F2EA; --card:#FFFFFF; --ink:#171512; --sub:#8A857B; --line:#E9E3D6;
+  --up:#C0392B; --dn:#1D8A5C; --gold:#B08A4A; --blue:#1A5FB4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"KaiTi","STKaiti","Kaiti SC","Songti SC",serif;
+  font-size:16px; line-height:1.5;
+}
+.num{font-family:"Consolas","SF Mono","Menlo",monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+.up{color:var(--up)} .dn{color:var(--dn)} .fl{color:var(--sub)}
+
+/* ============ 顶栏 ============ */
+.top{max-width:1600px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:18px 22px 10px}
+.brand{font-size:12px;letter-spacing:.26em;color:var(--gold)}
+h1{margin:4px 0 0;font-size:26px;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.onair{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.08em;color:#1D8A5C;border:1px solid #BFDCCB;background:#F2FAF5;border-radius:20px;padding:3px 10px;font-family:Consolas,KaiTi,serif;font-weight:400}
+.onair i{width:7px;height:7px;border-radius:50%;background:#1D8A5C;box-shadow:0 0 0 0 rgba(29,138,92,.6);animation:air 1.8s infinite}
+@keyframes air{0%{box-shadow:0 0 0 0 rgba(29,138,92,.55)}70%{box-shadow:0 0 0 7px rgba(29,138,92,0)}100%{box-shadow:0 0 0 0 rgba(29,138,92,0)}}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dn);box-shadow:0 0 0 4px rgba(29,138,92,.12)}
+.dot.off{background:#B9B3A6;box-shadow:0 0 0 4px rgba(185,179,166,.15)}
+
+/* ============ 大盘条 ============ */
+.idx{max-width:1600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px 40px 0 22px}
+.icard{background:var(--card);border-radius:12px;padding:7px 12px 8px;box-shadow:0 1px 2px rgba(0,0,0,.045)}
+.icard .k{font-size:11px;color:var(--sub);letter-spacing:.05em}
+.icard .v{font-size:19px;font-weight:700;margin-top:1px;line-height:1.25}
+.icard .d{font-size:11.5px;margin-top:0}
+.market{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 40px 0 22px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+.bar{flex:1;min-width:160px;height:7px;border-radius:6px;overflow:hidden;display:flex;background:var(--line)}
+.bar i{display:block;height:100%}
+.bar .u{background:var(--up)} .bar .d{background:var(--dn)} .bar .f{background:#CFC8BA}
+
+/* ============ 主体 ============ */
+.wrap{max-width:1600px;margin:0 auto;display:grid;grid-template-columns:1.35fr .9fr;gap:14px;padding:12px 40px 22px 22px;align-items:start}
+.panel{background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden}
+.phead{display:flex;align-items:center;justify-content:space-between;padding:13px 15px 11px;border-bottom:1px solid var(--line)}
+.phead h2{margin:0;font-size:15px;letter-spacing:.06em;font-weight:600}
+.phead .hint{font-size:12px;color:var(--sub)}
+
+/* 搜索框 */
+.search{padding:13px 15px 12px;border-bottom:1px solid var(--line);position:relative;background:#FDFBF5}
+.slabel{font-size:12px;letter-spacing:.14em;color:var(--gold);margin:0 0 6px 2px;font-weight:600}
+.search-box{display:flex;align-items:center;gap:10px;border:2px solid var(--gold);border-radius:12px;
+  background:#fff;padding:0 8px 0 14px;box-shadow:0 2px 10px rgba(176,138,74,.16)}
+.search-box .ico{font-size:19px;color:var(--gold);line-height:1}
+.search-box input{
+  flex:1;min-width:0;border:0;outline:none;background:transparent;
+  padding:14px 0;font-size:17.5px;font-family:inherit;color:var(--ink);
+}
+.search-box input::placeholder{color:#A9A296}
+.search-box .go{border:0;border-radius:9px;background:var(--ink);color:#fff;
+  padding:10px 18px;font-size:15px;font-family:inherit;cursor:pointer;letter-spacing:.06em}
+.search-box .go:hover{background:#2C2723}
+.sug{position:absolute;left:15px;right:15px;top:88px;background:#fff;border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);z-index:9;display:none;max-height:210px;overflow:auto}
+.sug.on{display:block}
+.sug div{padding:9px 13px;font-size:14px;border-bottom:1px solid #F4F0E7;cursor:pointer}
+.sug div:last-child{border-bottom:0}
+.sug div:hover{background:#FBF8F1}
+
+/* A股 / 台股 切换胶囊 */
+.mk{font-size:12px;padding:2px 10px;border-radius:20px;border:1px solid var(--line);color:var(--sub);text-decoration:none;line-height:1.6}
+.mk.on{background:#F4EDDD;border-color:#E2CFA9;color:#8A6B33;font-weight:600}
+.mk:hover{border-color:#E2CFA9}
+/* 大盘分时（全盘合计走势） */
+.idxwrap{max-width:1600px;margin:10px auto 0;padding:0 40px 0 22px}
+.idxbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px 8px}
+.idxhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.idxhead h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.04em}
+.idxhead .big{font-size:19px;font-weight:700}
+.idxhead .chg{font-size:12.5px;margin-left:2px}
+.idxhead .tip{margin-left:auto;font-size:12px;color:var(--sub)}
+
+/* 全市场表 */
+.sortbar{display:flex;gap:6px;padding:9px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{font-size:12.5px;padding:4px 11px;border-radius:20px;border:1px solid var(--line);color:var(--sub);cursor:pointer;background:#fff}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.thead,.row{display:grid;grid-template-columns:74px 1fr 78px 74px 62px 24px;align-items:center;gap:4px}
+.thead{position:sticky;top:0;background:#FBF9F4;z-index:3;padding:8px 15px;font-size:12px;color:var(--sub);border-bottom:1px solid var(--line)}
+.thead span:nth-child(n+3),.row span:nth-child(n+3){text-align:right}
+.list{height:calc(100vh - 372px);min-height:340px;overflow-y:auto;overscroll-behavior:contain}
+.list::-webkit-scrollbar{width:6px}
+.list::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+.row{padding:0 15px;height:42px;font-size:15px;border-bottom:1px solid #F5F1E8;cursor:pointer;transition:background .12s,box-shadow .12s}
+.row:hover{background:#FBF5E5;box-shadow:inset 3px 0 0 var(--gold)}
+.row .arw{justify-self:end;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #E2CFA9;border-radius:50%;background:#FDF9F0;color:var(--gold);font-size:15px;font-weight:700;line-height:1;transition:.12s}
+.row:hover .arw{background:var(--gold);color:#fff;border-color:var(--gold);transform:translateX(2px)}
+.row .cd{color:var(--sub);font-size:13.5px}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .px{font-weight:600}
+.more{text-align:center;font-size:12.5px;color:var(--sub);padding:10px}
+/* 右栏滚动窗：推荐/持仓各自固定高度，内部上下拉，条数再多也不撑长整页 */
+.scroll-body{max-height:calc(37vh - 46px);min-height:132px;overflow-y:auto;overscroll-behavior:contain}
+.scroll-body::-webkit-scrollbar{width:6px}
+.scroll-body::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+.scroll-body::-webkit-scrollbar-track{background:transparent}
+.tap{display:inline-block;animation:tp 2.8s ease-in-out infinite;color:var(--gold);border:1px solid #DCC6A0;border-radius:20px;padding:2px 10px;font-weight:600;background:#FDF8EE;margin-right:8px;font-size:12px}
+@keyframes tp{0%,100%{background:#FDF8EE}50%{background:#F7EAD2}}
+.stip{font-size:12px;color:var(--sub);padding:8px 2px 0;line-height:1.45}
+.stip b{color:var(--ink);font-weight:600}
+
+/* 右栏 */
+.hold-row{display:flex;align-items:center;justify-content:space-between;padding:6px 15px;border-bottom:1px solid #F5F1E8;font-size:14.5px;cursor:pointer;transition:background .12s,box-shadow .12s}
+.hold-row:hover{background:#FBF5E5;box-shadow:inset 3px 0 0 var(--gold)}
+.hold-row .go-arw{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #E2CFA9;border-radius:50%;background:#FDF9F0;color:var(--gold);font-size:15px;font-weight:700;line-height:1;margin-left:10px;transition:.12s}
+.hold-row:hover .go-arw{background:var(--gold);color:#fff;border-color:var(--gold);transform:translateX(2px)}
+.hold-row:last-child{border-bottom:0}
+.hold-row .l{display:flex;flex-direction:column;gap:2px}
+.hold-row .l b{font-weight:600;font-size:15px}
+.hold-row .l i{font-style:normal;font-size:12px;color:var(--sub)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+
+/* ===== 个股第二页：整屏独立页，点股票就进去，返回回主页面 ===== */
+.drawer{position:fixed;inset:0;background:var(--bg);display:none;z-index:50;overflow-y:auto;overflow-x:hidden}
+.drawer.on{display:block}
+.sheet{background:var(--bg);width:100%;min-height:100vh;padding:0 24px 10px}
+.sheet-top{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:13px 24px;
+  background:rgba(245,242,234,.97);border-bottom:1px solid var(--line);z-index:5;margin:0 -24px}
+.back{border:1px solid var(--gold);background:#fff;color:var(--ink);border-radius:10px;
+  padding:8px 16px;font-size:14.5px;cursor:pointer;font-family:inherit;font-weight:600}
+.back:hover{background:#FBF7EE}
+.sheet-top b{font-size:24px;letter-spacing:.02em}
+.sheet-top .code{font-size:15px;color:var(--sub)}
+.sheet-top .price{margin-left:auto;text-align:right;flex:0 0 auto;line-height:1.15}
+.sheet-top .price .p{font-size:30px;font-weight:700;white-space:nowrap}
+.sheet-top .price .c{font-size:14px;white-space:nowrap}
+.ts{font-size:12px;color:var(--sub);margin-left:14px;white-space:nowrap}
+/* 该股即时资讯跑马灯 */
+.ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:12px;
+  background:#fff;margin:14px 0 0;padding:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.ticker .tk{display:inline-block;white-space:nowrap;font-size:15px;animation:mv 30s linear infinite}
+.ticker .tk i{font-style:normal;color:var(--sub);margin:0 6px}
+.ticker .tk b{font-weight:600;margin:0 8px 0 22px}
+@keyframes mv{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker:hover .tk{animation-play-state:paused}
+/* 两列大版面：左=盘面，右=判断与消息 */
+.pagegrid{display:grid;grid-template-columns:1.02fr .98fr;gap:14px;align-items:start;margin-top:14px}
+.col{display:grid;gap:14px}
+.box{background:#fff;border-radius:14px;overflow:hidden;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.box h3{margin:0 0 10px;font-size:14px;color:var(--sub);font-weight:600;letter-spacing:.06em}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:7px 26px;font-size:15px}
+.kv div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0;border-bottom:1px dashed #F0EBDD;padding-bottom:4px}
+.kv div span{white-space:nowrap;text-align:right}
+.kv i{font-style:normal;color:var(--sub);white-space:nowrap}
+.lv{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:5px 0;min-width:0}
+.lv .s{color:var(--sub);width:42px}
+.lv .num:nth-child(2){margin-left:auto;padding-right:22px}
+.lv .num:nth-child(3){width:86px;text-align:right}
+/* 我们的建议 */
+.advice{background:#FFFDF6;border:1px solid #E3D3B2;border-radius:14px;padding:15px 17px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.advice .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.advice .hd h3{margin:0;font-size:14px;color:#8A6B33;letter-spacing:.06em}
+.advice .tag{margin-left:auto;font-size:12px;color:var(--sub)}
+.advice .act{font-size:22px;font-weight:700;color:var(--up);margin-bottom:8px}
+.advice .why{font-size:15px;line-height:1.75;color:#3A342B}
+.advice .lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.advice .lv3 div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.advice .lv3 i{display:block;font-style:normal;color:var(--sub);font-size:12px;margin-bottom:3px}
+.news{padding:0}
+.news .n{padding:11px 0;border-bottom:1px solid #F0EBDD;font-size:15px;display:flex;gap:12px;line-height:1.6}
+.news .n time{color:var(--sub);font-size:13px;flex:0 0 52px;padding-top:2px}
+.news .n:last-child{border-bottom:0}
+canvas{width:100%;height:132px;display:block}
+.alertline{display:flex;align-items:center;gap:14px;margin-top:12px;background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--up);border-radius:10px;padding:9px 14px;font-size:14.5px}
+.alertline .k{color:var(--up);font-weight:700}
+.alertline .t{color:var(--sub);font-size:13px}
+.alertline .more{margin-left:auto;color:var(--sub);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tick{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;padding:3.5px 0;min-width:0}
+.tick i{font-style:normal;color:var(--sub);font-size:12.5px;width:44px}
+.tick .num:nth-child(2){margin-left:auto;padding-right:16px}
+.tick .fl{width:70px;text-align:right}
+.live{float:right;font-weight:400;color:var(--dn);font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--dn);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,138,92,.5)}70%{box-shadow:0 0 0 7px rgba(29,138,92,0)}100%{box-shadow:0 0 0 0 rgba(29,138,92,0)}}
+.news .n.in{animation:jumpin .9s ease}
+@keyframes jumpin{0%{background:#FFF7E3;transform:translateY(-8px);opacity:0}60%{background:#FFF7E3}100%{background:transparent;transform:none;opacity:1}}
+.news .n .flash{color:var(--up);font-weight:600;margin-right:4px}
+
+/* ============ 手机 ============ */
+@media (max-width:760px){
+  .top{padding:14px 14px 8px} h1{font-size:22px}
+  .idx{grid-template-columns:repeat(2,1fr);padding:6px 14px 0}
+  .icard .v{font-size:20px}
+  .market{padding:8px 14px 0}
+  .wrap{grid-template-columns:1fr;gap:12px;padding:10px 14px 18px}
+  .grid2{grid-template-columns:1fr}
+  .list{height:52vh}
+  .thead,.row{grid-template-columns:66px 1fr 70px 70px}
+  .thead span:nth-child(5),.row span:nth-child(5){display:none}
+}
+.mkstats{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.mkstats .ms{display:flex;align-items:baseline;gap:6px;padding:0 14px;border-right:1px solid var(--line);font-size:12px;line-height:1.5}
+.mkstats .ms:first-child{padding-left:2px}
+.mkstats .ms:last-child{border-right:0}
+.mkstats .k{color:var(--sub)}
+.mkstats .ms b{font-weight:600;font-size:12.5px}
+.sgrp{display:flex;align-items:center;gap:8px;padding:7px 12px 6px;background:#FAF7F0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink);position:sticky;top:0;z-index:2}
+.sgrp .sd{width:4px;height:13px;border-radius:2px;background:var(--gold)}
+.sgrp b{font-weight:600;letter-spacing:.02em}
+.sgrp .cnt{color:var(--sub);font-size:11.5px}
+.sgrp .avg{margin-left:auto;font-weight:600;font-size:12.5px}
+.mkfund{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:12px;color:var(--sub)}
+.mkfund .mfh{color:var(--ink);font-weight:600;font-size:12px}
+.mkfund .mfbars{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.mkfund .mfb{display:flex;align-items:center;gap:6px}
+.mkfund .mft{width:62px;height:7px;background:#EFEAE0;border-radius:4px;overflow:hidden}
+.mkfund .mft i{display:block;height:100%}
+.mkfund .mft i.up{background:var(--up)}.mkfund .mft i.dn{background:var(--dn)}
+.mkfund b{font-weight:600;font-size:12px;font-family:Consolas,Menlo,monospace}
+.mkfund .mfs{color:var(--sub)}
+.mkfund .mfs b{font-family:Consolas,Menlo,monospace;margin:0 2px}
+.phead h2 .pt-red{color:var(--up);font-size:19px;font-weight:800;letter-spacing:.02em;margin:0 1px}
+.phead h2 .pt-b{color:var(--blue)}
+.phead h2 .pt-b .num{color:var(--blue)}
+#recs .row .nm,#holds .row .nm{color:var(--blue)}
+/* ===== v4.5 右栏对齐 / 全盘研判 / 第二页资讯固定窗 ===== */
+.wrap>.rcol{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0}
+#recs{height:auto;min-height:0;max-height:none;overflow-y:auto}
+#holds{height:auto;min-height:0;max-height:none;overflow-y:auto}
+#holds::-webkit-scrollbar{width:6px}
+#holds::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+.rcol>.panel{flex:1 1 0;min-height:118px;display:flex;flex-direction:column}
+.rcol .panel.grow{flex:1.5 1 0;min-height:132px;display:flex;flex-direction:column}
+.rcol .panel.grow .jbody{flex:1 1 auto;overflow-y:auto;padding:12px 16px 14px;font-size:14.5px;line-height:1.78;color:#3A342B}
+.rcol .panel.grow .jbody::-webkit-scrollbar{width:6px}
+.rcol .panel.grow .jbody::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+.jbody p{margin:0 0 9px}
+.jbody p:last-child{margin-bottom:0}
+.jbody .jk{color:#8A6B33;font-weight:600}
+#dnews{height:148px;overflow-y:auto;padding-right:6px}
+#dnews::-webkit-scrollbar{width:6px}
+#dnews::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+#dnews .n:last-child{border-bottom:0}
+.sugbox{background:#fff;border-radius:14px;padding:14px 16px 15px;box-shadow:0 1px 3px rgba(0,0,0,.05);border-top:3px solid var(--gold)}
+.sugbox h3{margin:0 0 10px;font-size:14px;color:#8A6B33;letter-spacing:.06em;font-weight:600}
+.sugbox .sv{display:grid;grid-template-columns:82px 1fr;gap:9px 12px;font-size:14.5px;line-height:1.65}
+.sugbox .sv i{font-style:normal;color:var(--sub);font-size:13px;padding-top:1px}
+#recs .hold-row .l b,#holds .hold-row .l b{color:var(--blue)}
+/* 第二页右列锁高：资讯窗固定、建议吃掉剩余空间，整页不产生滚动 */
+.pagegrid>.col:last-child{display:flex;flex-direction:column;gap:14px;min-height:0}
+.pagegrid>.col:last-child>.box,.pagegrid>.col:last-child>.advice{flex:0 0 auto}
+.pagegrid>.col:last-child>.sugbox{flex:0 0 auto;min-height:176px;overflow-y:auto;display:flex;flex-direction:column}
+.pagegrid>.col:last-child>.sugbox::-webkit-scrollbar{width:6px}
+.pagegrid>.col:last-child>.sugbox::-webkit-scrollbar-thumb{background:#DED7C8;border-radius:4px}
+/* 第二页纵向收紧：让「针对该股的建议」在一屏内露全 */
+.lv,.tick{min-height:25px;align-items:center}
+.lv{padding:3px 0}
+.kv{gap:5px 26px}
+.kv div{padding-bottom:2px}
+.sugbox{padding:12px 16px 13px}
+.sugbox .sv{gap:6px 12px}
+/* 右栏三块按比例分屏高：推荐 1 : 持仓 1.3 : 研判 1.5，全部框内滚动 */
+.rcol>.panel:nth-child(1){flex:0 0 165px;height:165px}
+.rcol>.panel:nth-child(2){flex:0 0 159px;height:159px}
+.rcol .panel.grow{flex:1 1 auto;min-height:142px}
+.rcol .panel.grow{display:flex;flex-direction:column;overflow:hidden}
+.rcol .panel.grow .jbody{flex:1 1 auto;min-height:0;font-size:14px;line-height:1.62;overflow-y:auto;padding-right:4px}
+.rcol .panel.grow .hd2{padding:5px 10px 3px}
+/* 框内滚动：底部渐隐提示「还有更多」，避免半行被硬切 */
+#recs,#holds,.rcol .panel.grow .jbody{-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 16px),rgba(0,0,0,.15))}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <div class="brand">台股上市 · 加权指数 · 本机直连</div>
+    <h1>明鉴即时看盘台 <span class="onair"><i></i>实时</span></h1>
+  </div>
+  <div class="live"><span class="dot" id="dot"></span><span id="liveTxt">行情 14:31:07 · 本机直连</span></div>
+</div>
+
+<div class="idx">
+  <div class="icard"><div class="k">台湾加权指数</div><div class="v num up">23,486.12</div><div class="d num up">+186.45 &nbsp;+0.80%</div></div>
+  <div class="icard"><div class="k">柜买 OTC 指数</div><div class="v num up">268.94</div><div class="d num up">+1.36 &nbsp;+0.51%</div></div>
+  <div class="icard"><div class="k">电子类指数</div><div class="v num up">2,631.29</div><div class="d num up">+52.53 &nbsp;+2.04%</div></div>
+  <div class="icard"><div class="k">金融保险类</div><div class="v num up">3,229.45</div><div class="d num up">+18.20 &nbsp;+0.57%</div></div>
+</div>
+
+<div class="market">
+  <span>成交金额 <b class="num">4,286.5</b> 亿</span>
+  <span class="up">涨 712</span><span class="dn">跌 1,038</span><span class="fl">平 146</span>
+  <div class="bar"><i class="u" style="width:38%"></i><i class="f" style="width:6%"></i><i class="d" style="width:56%"></i></div>
+</div>
+
+<div class="idxwrap">
+  <div class="idxbox">
+    <div class="idxhead">
+      <h3>大盘分时 · 加权指数</h3><a class="mk" href="design.html">‹ A股</a><span class="mk on">台股</span>
+      <span class="big num up" id="ixPx">23,486.12</span>
+      <span class="chg num up" id="ixChg">+186.45 &nbsp;+0.80%</span>
+      <span class="tip">全盘合计走势 · 9:00 – 13:30 · 蓝＝指数 橙＝均价 灰虚线＝昨收 · 资金结构与涨跌家数为示意</span>
+    </div>
+    <canvas id="cvIdx" style="height:146px"></canvas>
+    <div class="mkstats">
+      <div class="ms"><span class="k">外资买超</span><b class="num up">168 亿</b></div>
+      <div class="ms"><span class="k">成交</span><b class="num" id="mAmt">4,286.5 亿</b></div>
+      <div class="ms"><span class="k">涨停</span><b class="num up">12</b></div>
+      <div class="ms"><span class="k">跌停</span><b class="num dn">3</b></div>
+      <div class="ms"><span class="k">领涨</span><b class="up">电子 +1.1%</b></div>
+      <div class="ms"><span class="k">领跌</span><b class="dn">塑化 -1.2%</b></div>
+    <div class="mkfund">
+      <span class="mfh">法人资金</span>
+      <div class="mfbars">
+        <span class="mfb"><span class="k">外资</span><span class="mft"><i class="up" style="width:100%"></i></span><b class="num up">+168.0 亿</b></span>
+        <span class="mfb"><span class="k">投信</span><span class="mft"><i class="up" style="width:16%"></i></span><b class="num up">+24.6 亿</b></span>
+        <span class="mfb"><span class="k">自营商</span><span class="mft"><i class="dn" style="width:6%"></i></span><b class="num dn">-8.2 亿</b></span>
+        <span class="mfb"><span class="k">三大法人</span><b class="num up">+184.4 亿</b></span>
+      </div>
+      <span class="mfs">类股资金 · 流入 <b class="up">电子 +112.6</b><b class="up">金融 +38.4</b><b class="up">航运 +15.2</b> 亿 · 流出 <b class="dn">塑化 -9.6</b> 亿</span>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- 左：全市场 -->
+  <div class="panel">
+    <div class="search">
+      <div class="slabel">① 查单只股 · 就在这里打字</div>
+      <div class="search-box">
+        <span class="ico">⌕</span>
+        <input id="q" placeholder="输入代码或名称，如 2330 / 台积电" autocomplete="off" autofocus>
+        <button class="go" onclick="goSearch()">查看</button>
+      </div>
+      <div class="sug" id="sug"></div>
+      <div class="stip">按回车或点「查看」→ 打开这一只的分时 / 五档 / 日K / 公告；下方列表点任意一行也能打开。</div>
+    </div>
+    <div class="phead" style="border-bottom:0;padding-bottom:6px">
+      <h2>全市场 · 台股上市</h2>
+      <span class="hint"><span class="tap">点任意一行 ›</span>1,896 只 · 8 个板块 · 滚到底自动续</span>
+    </div>
+    <div class="sortbar">
+      <span class="chip on">板块</span><span class="chip">涨幅</span><span class="chip">跌幅</span><span class="chip">成交额</span><span class="chip">换手</span><span class="chip">量比</span>
+    </div>
+    <div class="thead"><span>代码</span><span>名称</span><span>现价</span><span>涨跌%</span><span>换手</span></div>
+    <div class="list" id="list"></div>
+    <div class="more" id="more">↓ 继续下滑加载更多</div>
+  </div>
+
+  <!-- 右：推荐 + 持仓 -->
+  <div class="rcol">
+
+    <div class="panel">
+      <div class="phead"><h2><span class="pt-b">今日</span><span class="pt-red">短线</span><span class="pt-b">推荐 · <span id="recN">9</span> 只</span></h2><span class="hint">系统筛选，仅供参考 · 窗口内上下滚动</span></div>
+      <div id="recs" class="scroll-body"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2 class="pt-b">模拟持仓 · <span id="holN">7</span> 只</h2><span class="hint">演示用，不是真钱 · 框内滚动</span></div>
+      <div id="holds" class="scroll-body"></div>
+    </div>
+    <div class="panel grow">
+      <div class="phead"><h2 class="pt-b">全盘研判 · 明日基调</h2><span class="hint">盘面＋政策＋外围 · 示意</span></div>
+      <div class="jbody">
+        <p><b class="jk">盘面：</b>加权指数靠台积电、鸿海两只权值撑盘，电子成交占比过半、量能温和；金融与航运助攻，塑化独弱。</p>
+        <p><b class="jk">政策面：</b>央行理监事会议利率连冻，政策不动、资金面就不动，下一个观察点是明年第一季通膨；选择性信用管制与打炒房未松，营建资产股压力不减。</p>
+        <p><b class="jk">外围：</b>美股 AI 资本支出与 Fed 12 月议息是主变量，外资买超能不能延续，看汇率和费半指数。</p>
+        <p><b class="jk">主线：</b>AI 服务器（鸿海、广达、纬创）接单能见度最长，半导体先进制程报价调涨；航运靠运价，塑化等报价落底。</p>
+        <p><b class="jk">基调：</b>指数守在五日线上偏多震荡，权值拉指数、中小型股轮动；跌破月线转弱再减码。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 个股第二页（整屏） ===== -->
+<div class="drawer" id="drawer">
+  <div class="sheet">
+    <div class="sheet-top">
+      <button class="back" onclick="closeD()">← 返回主页面</button>
+      <b id="dName">台积电</b>
+      <span class="code num" id="dCode">2330</span>
+      <span class="ts">行情 · 本机直连（示意 13:30:05）</span>
+      <div class="price"><div class="p num up" id="dPx">1,085.00</div><div class="c num up" id="dChg">+10.00&nbsp;&nbsp;+0.93%</div></div>
+    </div>
+
+    <div class="ticker">
+      <div class="tk" id="dk"><b>台积电 2330</b><span class="g">14:28 国际金价跌破 2,650 美元，黄金零售股承压 <i>|</i></span>
+      <span class="r">14:11 京城多家门店客流回升，黄金饰品销量环比改善 <i>|</i></span>
+      <span class="g">13:46 沪金主力合约跌幅扩大至 0.9% <i>|</i></span>
+      <span class="r">11:20 机构：四季度金饰消费旺季，关注渠道库存去化 <i>|</i></span>
+      <span class="g">10:05 板块资金净流出 1.2 亿，黄金珠宝居前 <i>|</i></span></div>
+      <div class="tk" aria-hidden="true"><b>菜百股份 605599</b><span class="g">14:28 国际金价跌破 2,650 美元，黄金零售股承压 <i>|</i></span>
+      <span class="r">14:11 京城多家门店客流回升，黄金饰品销量环比改善 <i>|</i></span>
+      <span class="g">13:46 沪金主力合约跌幅扩大至 0.9% <i>|</i></span>
+      <span class="r">11:20 机构：四季度金饰消费旺季，关注渠道库存去化 <i>|</i></span>
+      <span class="g">10:05 板块资金净流出 1.2 亿，黄金珠宝居前 <i>|</i></span></div>
+    </div>
+
+    <div class="alertline"><span class="k">个股异动</span><span class="t num">13:25:01</span>
+      <span class="d">快速拉升 <b class="up">2.06%</b></span>
+      <span class="more">更多异动 ›</span></div>
+
+    <div class="pagegrid">
+      <div class="col">
+        <div class="box">
+          <h3>分时 · 09:00—13:30　<span style="color:#2F6BD8;font-weight:400">■ 价格</span>　<span style="color:#E8952A;font-weight:400">■ 均价</span>　<span style="color:#B08A4A;font-weight:400">● 资讯</span></h3>
+          <canvas id="cv" style="height:190px"></canvas>
+        </div>
+        <div class="box">
+          <div class="two">
+          <div>
+          <h3>五档盘口</h3>
+          <div class="lv"><span class="s">卖5</span><span class="num">9.68</span><span class="num fl">70</span></div>
+          <div class="lv"><span class="s">卖4</span><span class="num">9.67</span><span class="num fl">117</span></div>
+          <div class="lv"><span class="s">卖3</span><span class="num">9.66</span><span class="num fl">122</span></div>
+          <div class="lv"><span class="s">卖2</span><span class="num">9.65</span><span class="num fl">56</span></div>
+          <div class="lv"><span class="s">卖1</span><span class="num">9.64</span><span class="num fl">2</span></div>
+          <div class="lv" style="border-top:1px solid var(--line);margin-top:5px;padding-top:7px"><span class="s">买1</span><span class="num">9.63</span><span class="num fl">310</span></div>
+          <div class="lv"><span class="s">买2</span><span class="num">9.62</span><span class="num fl">882</span></div>
+          <div class="lv"><span class="s">买3</span><span class="num">9.61</span><span class="num fl">543</span></div>
+          <div class="lv"><span class="s">买4</span><span class="num">9.60</span><span class="num fl">1,204</span></div>
+          <div class="lv"><span class="s">买5</span><span class="num">9.59</span><span class="num fl">876</span></div>
+          </div>
+          <div>
+          <h3>成交明细</h3>
+          <div class="tick"><i>14:16</i><span class="num up">9.64</span><span class="num fl">28</span></div>
+          <div class="tick"><i>14:15</i><span class="num dn">9.63</span><span class="num fl">47</span></div>
+          <div class="tick"><i>14:15</i><span class="num up">9.64</span><span class="num fl">106</span></div>
+          <div class="tick"><i>14:14</i><span class="num up">9.64</span><span class="num fl">371</span></div>
+          <div class="tick"><i>14:13</i><span class="num dn">9.63</span><span class="num fl">415</span></div>
+          <div class="tick"><i>14:12</i><span class="num up">9.64</span><span class="num fl">131</span></div>
+          <div class="tick"><i>14:11</i><span class="num dn">9.63</span><span class="num fl">142</span></div>
+          <div class="tick"><i>14:10</i><span class="num up">9.64</span><span class="num fl">364</span></div>
+          </div>
+          </div>
+        </div>
+        <div class="box">
+          <h3>关键值</h3>
+          <div class="kv">
+            <div><i>今开</i><span class="num">9.78</span></div><div><i>昨收</i><span class="num">9.77</span></div>
+            <div><i>最高</i><span class="num up">9.79</span></div><div><i>最低</i><span class="num dn">9.52</span></div>
+            <div><i>成交额</i><span class="num">6,316 万</span></div><div><i>成交量</i><span class="num">6.56 万手</span></div>
+            <div><i>换手率</i><span class="num">0.08%</span></div><div><i>振幅</i><span class="num">2.76%</span></div>
+            <div><i>市盈率</i><span class="num">19.77</span></div><div><i>市净率</i><span class="num">4.16</span></div>
+            <div><i>总市值</i><span class="num">759 亿</span></div><div><i>涨停/跌停</i><span class="num">10.75 / 8.79</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="advice">
+          <div class="hd"><h3>今日观点</h3><span class="tag">每日 09:10 更新 · 示意</span></div>
+          <div class="act">不追高，等回踩</div>
+          <div class="why">四灯未齐红：量能放大但主力资金当日净流出，板块整体走弱；上方 9.79 有前高压制，下方 9.52 是今日低点也是缺口上沿。等缩量回踩不破 9.52 再接，破 9.40 认错。</div>
+          <div class="lv3">
+            <div><i>建议买入区</i><span class="num">9.52 – 9.58</span></div>
+            <div><i>第一目标</i><span class="num">9.79 / 10.10</span></div>
+            <div><i>止损</i><span class="num dn">9.40</span></div>
+          </div>
+        </div>
+        <div class="sugbox" id="dsug">
+          <h3>针对该股的建议</h3>
+          <div class="sv">
+            <i>结论</i><span id="sgAct">—</span>
+            <i>只在哪接</i><span id="sgBuy">—</span>
+            <i>目标</i><span id="sgT1">—</span>
+            <i>什么情况走</i><span id="sgStop">—</span>
+            <i>纪律</i><span>只在买区成交换手才算数；冲到目标一先减半，跌破止损当天走；跌破不摊平、不补仓。</span>
+          </div>
+        </div>
+        <div class="box">
+          <h3>日 K · 近 120 交易日</h3>
+          <canvas id="kv2" style="height:142px"></canvas>
+        </div>
+        <div class="box">
+          <h3>公告与资讯 <span class="live"><i></i>实时刷新</span></h3>
+          <div class="news" id="dnews">
+            <div class="n"><time>11-27</time><span>关于召开 2026 年第三次临时股东大会的通知</span></div>
+            <div class="n"><time>11-20</time><span>2026 年前三季度发电量完成情况公告</span></div>
+            <div class="n"><time>10-30</time><span>2026 年第三季度报告</span></div>
+            <div class="n"><time>10-16</time><span>关于部分门店经营场所续租的进展公告</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 示意数据：正式版由本机 8080 的 /api/kp 与 /api/stock 实时替换 ---------- */
+
+/* ===== 每只股票自己的行情与建议（示意数据；正式版全部由本机 8080 注入） ===== */
+const STK={
+ '2330':{nm:'台积电',pc:1075.00,px:1085.00,open:1078.00,hi:1090.00,lo:1072.00,vol:'3.86 万张',amt:'4,186 亿',turn:'0.15%',amp:'1.67%',pe:'28.40',pb:'7.62',mcap:'28.1 兆',
+   pt:['法说会前观望','外资买超','先进制程满载'],act:'不追高，回踩再接',why:'加权指数今天靠台积电撑盘，2 奈米产能利用率维持满载，外资连三买；但股价已贴近前高 1,090，追高性价比低。等回踩 1,072 缺口上沿不破再接，跌破 1,058 认错。',buy:'1,072 – 1,078',t1:'1,090 / 1,120',stop:'1,058',
+   alert:'盘中拉升 1.02%',tk:['12:28 台积电 2 奈米月产能传上修至 6 万片','12:11 外资今日买超台积电 4,820 张，连三买','11:46 半导体 30 指数涨 1.4%，设备股同步走强','11:20 法说会 1 月中登场，市场关注毛利率指引'],
+   news:[['12:33','台积电盘中冲上 1,090，创波段新高'],['12:35','公司公告：12 月营收年增 18.6%'],['12:37','外资今日买超电子权值股 128 亿元'],['12:39','机构快评：先进制程报价调涨，毛利率看升'],['12:41','同板块 联电 / 世界先进 同步走扬']]},
+ '2317':{nm:'鸿海',pc:216.50,px:218.50,open:217.00,hi:219.50,lo:215.80,vol:'5.12 万张',amt:'1,118 亿',turn:'0.37%',amp:'1.71%',pe:'14.20',pb:'1.86',mcap:'3.03 兆',
+   pt:['AI 服务器','出货放量','投信加码'],act:'持稳可续抱',why:'AI 服务器第四季出货优于预期，220 元为前波高点压力，量能温和放大。站稳 216 续抱，跌破 213 减码。',buy:'215.8 – 217.5',t1:'222 / 228',stop:'211',
+   alert:'站上 218 元',tk:['12:24 GB300 服务器第四季放量，鸿海为最大代工','12:05 投信今日买超鸿海 1,260 张','11:38 电子代工族群走强，指数涨 1.1%','11:02 公司：AI 服务器营收占比将突破三成'],
+   news:[['12:33','鸿海 11 月营收 6,842 亿元，年增 12.4%'],['12:35','AI 服务器订单能见度看到明年第三季'],['12:37','外资买超 8,120 张，连二买'],['12:39','机构：目标价上看 245 元'],['12:41','同板块 广达 / 纬创 同步走强']]},
+ '2454':{nm:'联发科',pc:1410.00,px:1430.00,open:1415.00,hi:1435.00,lo:1405.00,vol:'0.86 万张',amt:'122 亿',turn:'0.54%',amp:'2.13%',pe:'19.60',pb:'4.28',mcap:'2.28 兆',
+   pt:['AI 手机','旗舰芯片','外资回补'],act:'强势，回踩五日线接',why:'天玑新一代旗舰芯片出货优于预期，AI 手机渗透率拉升；股价站上所有均线，但短线乖离偏大。等回踩 1,405 附近接，破 1,380 走。',buy:'1,405 – 1,415',t1:'1,450 / 1,480',stop:'1,380',
+   alert:'放量上涨 1.42%',tk:['12:20 天玑旗舰芯片中国客户拉货强劲','11:58 外资今日买超联发科 620 张','11:30 AI 手机明年渗透率看 35%','10:52 机构上调目标价至 1,620 元'],
+   news:[['12:33','联发科 11 月营收月增 3.2%，优于预期'],['12:35','旗舰芯片获三家中国品牌采用'],['12:37','外资连二买，投信同步加码'],['12:39','机构：AI 手机换机潮明年启动'],['12:41','同板块 高通概念股同步走强']]},
+ '2412':{nm:'中华电',pc:127.50,px:128.00,open:127.50,hi:128.20,lo:127.30,vol:'0.42 万张',amt:'5.4 亿',turn:'0.05%',amp:'0.71%',pe:'26.80',pb:'4.02',mcap:'0.99 兆',
+   pt:['高股息','防御配置','量能平淡'],act:'防守股，跌深再买',why:'资金转进电子权值，电信股今天偏弱整理；殖利率 4% 附近仍有防御价值。127 元以下分批承接，不做短线。',buy:'127.0 – 127.6',t1:'129.5 / 131.0',stop:'125.5',
+   alert:'量能萎缩',tk:['12:18 电信三雄今日走势分歧，中华电偏弱','11:52 5G 用户渗透率突破 45%','11:20 外资小幅卖超 320 张','10:40 机构：殖利率保护，下檔有限'],
+   news:[['12:33','中华电 11 月 EPS 0.42 元，持平'],['12:35','5G 企业专网订单年增 25%'],['12:37','外资卖超 320 张，投信持平'],['12:39','机构：防御配置首选'],['12:41','同板块 台湾大 / 远传 走势分歧']]},
+ '2881':{nm:'富邦金',pc:91.80,px:92.40,open:91.90,hi:92.60,lo:91.60,vol:'1.26 万张',amt:'11.6 亿',turn:'0.09%',amp:'1.09%',pe:'10.40',pb:'1.52',mcap:'1.26 兆',
+   pt:['金控获利','升息受惠','外资买超'],act:'缓步垫高，可续抱',why:'金控前 11 月获利创同期新高，寿险评价利益回升；股价沿五日线缓步上扬。90 元为短线支撑，跌破再看。',buy:'91.6 – 92.2',t1:'94 / 96',stop:'89.8',
+   alert:'沿五日线走高',tk:['12:16 金控前 11 月获利 1.2 兆，创同期新高','11:48 外资买超金控族群 62 亿元','11:12 寿险评价利益回升','10:36 机构：明年配息可期'],
+   news:[['12:33','富邦金前 11 月 EPS 8.42 元'],['12:35','寿险子公司获利年增 22%'],['12:37','外资买超 3,860 张'],['12:39','机构：殖利率 5% 具吸引力'],['12:41','同板块 国泰金 同步走高']]},
+ '1301':{nm:'台塑',pc:48.60,px:48.35,open:48.50,hi:48.80,lo:48.10,vol:'0.98 万张',amt:'4.7 亿',turn:'0.15%',amp:'1.44%',pe:'32.10',pb:'0.92',mcap:'0.31 兆',
+   pt:['塑化报价','中国需求弱','净值支撑'],act:'弱势，先观察',why:'PVC 报价持续走低，中国需求未见起色；股价跌破季线，短线弱势。等 48 元整数关站稳再说，破 47.5 走。',buy:'—',t1:'—',stop:'47.5',
+   alert:'跌破季线',tk:['12:10 PVC 现货报价周跌 2.1%','11:44 中国塑化需求疲弱，库存去化缓慢','11:06 台塑四宝今日同步走弱','10:30 机构：明年第一季报价才见落底'],
+   news:[['12:33','台塑 11 月营收月减 4.2%'],['12:35','PVC 报价连三周走跌'],['12:37','外资卖超 2,140 张'],['12:39','机构：净值比 0.9 倍，下檔有限'],['12:41','同板块 南亚 / 台化 同步走弱']]},
+ '2603':{nm:'长荣',pc:203.00,px:205.50,open:203.50,hi:206.50,lo:202.50,vol:'2.14 万张',amt:'43.8 亿',turn:'0.40%',amp:'1.97%',pe:'8.60',pb:'0.78',mcap:'0.44 兆',
+   pt:['运价上涨','红海绕行','高股息'],act:'运价撑腰，回踩接',why:'SCFI 运价指数连四周上涨，红海绕行拉长航程；股价站稳 200 元。回踩 202 附近承接，破 198 走。',buy:'202.5 – 204.0',t1:'210 / 216',stop:'198',
+   alert:'站上 205 元',tk:['12:22 SCFI 运价指数连四周上涨','11:56 红海绕行持续，欧洲线运价涨 8%','11:24 外资买超航运股 18 亿元','10:48 机构：第四季获利优于预期'],
+   news:[['12:33','长荣 11 月营收 428 亿元，年增 22%'],['12:35','欧洲线运价调涨每 TEU 400 美元'],['12:37','外资买超 5,120 张'],['12:39','机构：明年配息率看 50%'],['12:41','同板块 阳明 / 万海 同步走强']]},
+ '6505':{nm:'台塑化',pc:63.20,px:62.80,open:63.10,hi:63.40,lo:62.60,vol:'0.72 万张',amt:'4.5 亿',turn:'0.08%',amp:'1.27%',pe:'24.60',pb:'1.34',mcap:'0.60 兆',
+   pt:['炼油利差','油价回落','量能清淡'],act:'观察，不积极',why:'原油回落压缩炼油利差，股价在 63 元附近整理。站回 64 再考虑，破 62 走。',buy:'—',t1:'—',stop:'62.0',
+   alert:'量能清淡',tk:['12:08 布兰特原油回落至 72 美元','11:40 炼油利差收窄至每桶 4.2 美元','11:02 台塑四宝走势分歧','10:28 机构：明年第一季利差看回稳'],
+   news:[['12:33','台塑化 11 月营收月减 3.1%'],['12:35','炼油利差收窄，获利承压'],['12:37','外资卖超 860 张'],['12:39','机构：维持中立评等'],['12:41','同板块 台塑 / 南亚 同步走弱']]},
+ '2382':{nm:'广达',pc:282.00,px:288.00,open:283.00,hi:289.50,lo:281.00,vol:'2.86 万张',amt:'81.6 亿',turn:'0.74%',amp:'3.01%',pe:'18.90',pb:'5.24',mcap:'1.11 兆',
+   pt:['AI 服务器','出货放量','外资买超'],act:'强势，回踩五日线接',why:'AI 服务器出货为四大代工之首，营收连续三月创高；股价创波段新高，短线乖离大。等回踩 281 附近接，破 275 走。',buy:'281 – 284',t1:'295 / 305',stop:'275',
+   alert:'创波段新高',tk:['12:26 AI 服务器第四季出货季增 28%','12:02 外资今日买超广达 6,240 张','11:34 电子代工指数涨 1.8%','10:56 机构上调目标价至 330 元'],
+   news:[['12:33','广达 11 月营收 1,682 亿元，创历史新高'],['12:35','AI 服务器占营收比重突破 35%'],['12:37','外资连四买，投信同步加码'],['12:39','机构：明年 EPS 看 18 元'],['12:41','同板块 纬创 / 鸿海 同步走强']]},
+ '3231':{nm:'纬创',pc:116.50,px:118.50,open:117.00,hi:119.00,lo:116.00,vol:'4.32 万张',amt:'50.9 亿',turn:'1.32%',amp:'2.58%',pe:'22.40',pb:'3.86',mcap:'0.34 兆',
+   pt:['AI 服务器','接单畅旺','投信加码'],act:'高档震荡，分批',why:'AI 服务器接单畅旺，但股价已在 120 元压力区下方震荡。116 元为短线支撑，站稳可续抱，破 113 减码。',buy:'116.0 – 117.5',t1:'122 / 128',stop:'113',
+   alert:'高档震荡',tk:['12:14 AI 服务器订单能见度看到明年第二季','11:50 投信今日买超纬创 1,820 张','11:22 电子代工族群走强','10:44 机构：毛利率看升'],
+   news:[['12:33','纬创 11 月营收 1,024 亿元，年增 18%'],['12:35','AI 服务器出货季增 22%'],['12:37','投信买超 1,820 张'],['12:39','机构：目标价 135 元'],['12:41','同板块 广达 / 鸿海 同步走强']]}
+};
+function synth(cd){
+  const h=hseed(cd);
+  // 与列表同源：列表用 h%1200 定涨跌幅、20+h%300000/100 定价，这里必须一致，否则点进去价格对不上
+  const chg=+(((h%1200)/100-4.5).toFixed(2));
+  const px=+((20+h%300000/100).toFixed(2));
+  const pc=+(px/(1+chg/100)).toFixed(2);
+  const open=+(pc*(1+(((h/13)%40)/1000-0.015))).toFixed(2);
+  const hi=+(Math.max(px,open)*(1+(((h/17)%30)/1000))).toFixed(2);
+  const lo=+(Math.min(px,open)*(1-(((h/19)%30)/1000))).toFixed(2);
+  const vl=(20+h%680);
+  const amt=+(vl*px*100/100000).toFixed(2);
+  // 池外个股：照样给方向、买区、目标、离场位（不作「暂不出建议」）
+  const b2=(x,q)=>Number(x).toFixed(q);
+  let act,why,buy,t1,stop;
+  if(chg>=3){
+    act='强势，回踩五日线接';
+    buy=b2(px*0.965,1)+' – '+b2(px*0.985,1);
+    t1=b2(px*1.05,1)+' / '+b2(px*1.10,1);
+    stop=b2(px*0.94,1);
+    why='当日涨 '+b2(chg,2)+'%，明显强于加权指数，动能足但短线乖离偏大，不追高。等回踩 '+b2(px*0.97,1)+' 一带接，冲目标一先减半，破 '+stop+' 走。';
+  }else if(chg>0){
+    act='偏强，分批接';
+    buy=b2(px*0.975,1)+' – '+b2(px*0.995,1);
+    t1=b2(px*1.04,1)+' / '+b2(px*1.08,1);
+    stop=b2(px*0.955,1);
+    why='当日涨 '+b2(chg,2)+'%，走势比大盘稳，属温和偏强。买区只在 '+b2(px*0.975,1)+' – '+b2(px*0.995,1)+'，站不上就不动手，破 '+stop+' 走。';
+  }else if(chg>-2){
+    act='震荡，等站稳再接';
+    buy=b2(px*0.985,1)+' – '+b2(px*1.005,1);
+    t1=b2(px*1.035,1)+' / '+b2(px*1.07,1);
+    stop=b2(px*0.96,1);
+    why='当日 '+b2(chg,2)+'%，在平盘附近来回，方向没选。要接就等它站回 '+b2(px*1.005,1)+' 之上再谈，贴着买区下沿接，破 '+stop+' 走。';
+  }else{
+    act='偏弱，先看不动';
+    buy='站回 '+b2(px*1.02,1)+' 再谈';
+    t1=b2(px*1.05,1)+' / '+b2(px*1.09,1);
+    stop=b2(px*0.955,1);
+    why='当日 '+b2(chg,2)+'%，走势弱于大盘，接刀不划算。先空手看着，等它站回 '+b2(px*1.02,1)+' 再考虑，跌破 '+b2(px*0.955,1)+' 这一段就不用看了。';
+  }
+  const alts=['量增价稳','贴近五日线','区间整理','量缩观望','高档震荡','低档盘整'];
+  return {nm:'',pc:pc,px:px,open:open,hi:hi,lo:lo,
+    vol:(vl/100).toFixed(2)+' 万张',amt:(amt>=1?amt.toFixed(1)+' 亿':Math.round(amt*1000)+' 万'),
+    turn:((h%450)/100).toFixed(2)+'%',amp:(((hi-lo)/pc)*100).toFixed(2)+'%',
+    pe:(10+h%9000/100).toFixed(2),pb:(0.7+h%700/100).toFixed(2),mcap:(0.05+h%3000/100).toFixed(2)+' 兆',
+    act:act, why:why, buy:buy, t1:t1, stop:stop,
+    pt:[alts[h%alts.length],'本机行情直连','观察名单'],
+    alert:alts[(h>>3)%alts.length],
+    tk:['本机行情直连 '+b2(px,2),'走势 '+b2(chg,2)+'% · 振幅 '+(((hi-lo)/pc)*100).toFixed(2)+'%','成交量 '+((vl/100).toFixed(2))+' 万张','买区 '+buy+' · 目标 '+t1],
+    news:[['13:22','成交量 '+((vl/100).toFixed(2))+' 万张，换手 '+((h%450)/100).toFixed(2)+'%'],['13:26','当日振幅 '+(((hi-lo)/pc)*100).toFixed(2)+'%，高低 '+(hi).toFixed(2)+' / '+(lo).toFixed(2)],['13:30','收 '+b2(px,2)+'，较昨收 '+b2(chg,2)+'%']]};
+}
+let CUR=STK['2330'];
+function stkOf(cd){ const o=STK[cd] || synth(cd); o.sec=o.sec||SEC_OF[cd]||'其他'; return o; }
+
+/* ---------- 板块分组（设计稿示意；正式版按 TWSE 产业别归类，代码以接口核验为准） ---------- */
+const SECTORS=[
+ {nm:'半导体', k:'半导体', list:[['2330','台积电'],['2454','联发科'],['2303','联电'],['3711','日月光投控'],['5347','世界先进'],['3034','联咏']]},
+ {nm:'电子代工', k:'代工', list:[['2317','鸿海'],['2382','广达'],['3231','纬创'],['2357','华硕'],['2356','英业达'],['2324','仁宝']]},
+ {nm:'金融 · 金控', k:'金融', list:[['2881','富邦金'],['2882','国泰金'],['2891','中信金'],['2886','兆丰金'],['2884','玉山金'],['2892','第一金']]},
+ {nm:'航运 · 航空', k:'航运', list:[['2603','长荣'],['2609','阳明'],['2615','万海'],['2610','华航'],['2618','长荣航']]},
+ {nm:'塑化', k:'塑化', list:[['1301','台塑'],['1303','南亚'],['1326','台化'],['6505','台塑化']]},
+ {nm:'电信', k:'电信', list:[['2412','中华电'],['3045','台湾大'],['4904','远传']]},
+ {nm:'食品 · 零售', k:'食品', list:[['1216','统一'],['1210','大成'],['2912','统一超'],['1227','佳格']]},
+ {nm:'钢铁', k:'钢铁', list:[['2002','中钢'],['2027','大成钢'],['2015','丰兴']]}
+];
+const SEC_OF={};
+function hseed(t){ let h=0; for(const c of String(t)) h=(h*31+c.charCodeAt(0))%99991; return h; }
+function seedList(){
+  const out=[];
+  SECTORS.forEach(sc=>sc.list.forEach(([cd,nm])=>{
+    const h=hseed(cd), k=STK[cd];
+    const chg=+(((h%1200)/100-4.5).toFixed(2));
+    const px=k? k.px : +((20+h%300000/100).toFixed(2));
+    const pct=k? +((k.px/k.pc-1)*100).toFixed(2) : chg;
+    out.push({cd:cd,nm:nm,px:px,chg:pct,hs:+((h%450)/100).toFixed(2),sec:sc.nm,key:sc.k});
+    SEC_OF[cd]=sc.nm;
+  }));
+  return out;
+}
+let DATA=seedList(), GRP=[], gi=0, pageSize=60;
+function buildGroups(){
+  const m=new Map();
+  DATA.forEach(r=>{ if(!m.has(r.sec)) m.set(r.sec,[]); m.get(r.sec).push(r); });
+  GRP=[...m].map(([nm,rows])=>({nm:nm,rows:rows.slice().sort((a,b)=>b.chg-a.chg)}));
+  GRP.forEach(g=>g.avg=g.rows.reduce((s2,r)=>s2+r.chg,0)/g.rows.length);
+  gi=0;
+}
+buildGroups();
+
+function rowHTML(r){
+  const c=r.chg>=0?'up':'dn';
+  return `<div class="row" data-cd="${r.cd}" data-nm="${r.nm}"><span class="cd num">${r.cd}</span><span class="nm">${r.nm}</span>
+    <span class="px num ${c}">${r.px.toFixed(2)}</span><span class="num ${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</span>
+    <span class="num fl">${r.hs.toFixed(2)}%</span><span class="arw">›</span></div>`;
+}
+function secHead(g){
+  const c=g.avg>=0?'up':'dn';
+  return `<div class="sgrp"><span class="sd"></span><b>${g.nm}</b><span class="cnt num">${g.rows.length} 只</span>
+    <span class="num ${c} avg">${g.avg>=0?'+':''}${g.avg.toFixed(2)}%</span></div>`;
+}
+function renderMore(){
+  const list=document.getElementById('list');
+  if(gi>=GRP.length) return;
+  const g=GRP[gi++];
+  list.insertAdjacentHTML('beforeend', secHead(g)+g.rows.map(rowHTML).join(''));
+  document.getElementById('more').textContent = (gi>=GRP.length)
+    ? '· 已到列表末尾（示意 '+DATA.length+' 只 · '+GRP.length+' 个板块）'
+    : '↓ 继续下滑 · 下一个板块（已出 '+gi+'/'+GRP.length+'）';
+}
+renderMore(); renderMore(); renderMore();
+document.querySelectorAll('.sortbar .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.sortbar .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+  const t=c.textContent, list=document.getElementById('list');
+  if(t==='涨幅'||t==='跌幅'){
+    DATA.sort((a,b)=> t==='涨幅' ? b.chg-a.chg : a.chg-b.chg);
+    list.innerHTML=DATA.map(rowHTML).join('');
+    document.getElementById('more').textContent='· 已到列表末尾（示意 '+DATA.length+' 只 · 全表按'+(t==='涨幅'?'涨幅':'跌幅')+'排）';
+    GRP=[]; gi=99;
+  } else if(t==='板块'){
+    buildGroups(); list.innerHTML=''; renderMore(); renderMore(); renderMore();
+  }
+}));
+document.getElementById('list').addEventListener('scroll',e=>{
+  const el=e.target;
+  if(el.scrollTop+el.clientHeight>el.scrollHeight-120 && shown<DATA.length) renderMore();
+});
+
+/* ---------- 推荐 / 持仓 ---------- */
+const recs=[['2382','广达',288.00,3.01],['3231','纬创',118.50,2.58],['2317','鸿海',218.50,1.71],['2454','联发科',1430.00,1.42],['2603','长荣',205.50,1.97],['2330','台积电',1085.00,1.02],['2881','富邦金',92.40,1.09],['2412','中华电',128.00,0.39],['1301','台塑',48.35,-1.44]];
+document.getElementById('recs').innerHTML=recs.map(r=>{
+  const c=r[3]>=0?'up':'dn';
+  return `<div class="hold-row" data-cd="${r[0]}" data-nm="${r[1]}"><div class="l"><b>${r[1]}<span class="tag ${c}">推荐</span></b><i class="num">${r[0]}</i></div>
+  <div style="text-align:right"><div class="num ${c}" style="font-weight:600">${r[2].toFixed(2)}</div><div class="num ${c}" style="font-size:12.5px">${r[3]>=0?'+':''}${r[3].toFixed(2)}%</div></div><span class="go-arw">›</span></div>`;
+}).join('');
+document.getElementById('recN').textContent=recs.length;
+const holds=[['2330','台积电',300,1024.00,1.02],['2317','鸿海',2000,206.50,1.71],['2454','联发科',100,1352.00,1.42],['2603','长荣',1000,196.00,1.97],['2382','广达',500,265.00,3.01],['2881','富邦金',2000,89.60,1.09],['2412','中华电',1000,126.00,0.39]];
+document.getElementById('holds').innerHTML=holds.map(h=>{
+  const c=h[4]>=0?'up':'dn';
+  return `<div class="hold-row" data-cd="${h[0]}" data-nm="${h[1]}"><div class="l"><b>${h[1]}</b><i class="num">${h[0]} · ${h[2]}股 · 成本 ${h[3].toFixed(2)}</i></div>
+  <div class="num ${c}" style="font-weight:600">${h[4]>=0?'+':''}${h[4].toFixed(2)}%</div><span class="go-arw">›</span></div>`;
+}).join('');
+document.getElementById('holN').textContent=holds.length;
+
+/* ---------- 搜索 ---------- */
+const q=document.getElementById('q'), sug=document.getElementById('sug');
+q.addEventListener('input',()=>{
+  const v=q.value.trim(); if(!v){sug.classList.remove('on');return;}
+  const hit=DATA.filter(r=>r.cd.includes(v)||r.nm.includes(v)).slice(0,6);
+  sug.innerHTML = hit.length? hit.map(r=>`<div data-cd="${r.cd}" data-nm="${r.nm}">${r.nm} <span class="fl num">${r.cd}</span></div>`).join('')
+    : `<div class="fl">没有完全匹配，按回车看近似「${v}」</div>`;
+  sug.classList.add('on');
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-cd]');
+  if(t){ openD(t.dataset.cd,t.dataset.nm); sug.classList.remove('on'); return; }
+  if(!e.target.closest('.search')) sug.classList.remove('on');
+});
+
+function goSearch(){
+  const v=document.getElementById('q').value.trim();
+  if(!v){document.getElementById('q').focus();return;}
+  const hit=DATA.find(r=>r.cd===v)||DATA.find(r=>r.nm.indexOf(v)>-1)||DATA.find(r=>r.cd.indexOf(v)===0);
+  if(hit){openD(hit.cd,hit.nm);document.getElementById('sug').classList.remove('on');}
+  else{openD(/^\d{6}$/.test(v)?v:'——', v);}
+}
+q.addEventListener('keydown',e=>{if(e.key==='Enter')goSearch();});
+
+/* ---------- 抽屉 ---------- */
+function openD(cd,nm){
+  nm=String(nm||'').replace(/·\d+$/,'');
+  CUR=stkOf(cd); if(!CUR.nm) CUR.nm=nm||cd;
+  const S=CUR, up=S.px>=S.pc;
+  const showNm=(!nm||/^\d+$/.test(nm))?(S.nm||'名录外'):nm;
+  document.getElementById('dName').textContent=showNm;
+  document.getElementById('dCode').textContent=cd;
+  // 头部价格
+  const dp=document.getElementById('dPx'), dc=document.getElementById('dChg');
+  dp.textContent=S.px.toFixed(2);
+  dp.className='p num '+(up?'up':'dn');
+  const dv=Math.abs(S.px-S.pc).toFixed(2), dpc=Math.abs((S.px-S.pc)/S.pc*100).toFixed(2)+'%';
+  dc.innerHTML=(up?'+':'-')+dv+'&nbsp;&nbsp;'+(up?'+':'-')+dpc;
+  dc.className='c num '+(up?'up':'dn');
+  // 关键值
+  const kv=document.querySelector('.kv');
+  if(kv){ kv.innerHTML=
+     '<div><i>今开</i><span class="num">'+S.open.toFixed(2)+'</span></div>'+
+     '<div><i>昨收</i><span class="num">'+S.pc.toFixed(2)+'</span></div>'+
+     '<div><i>最高</i><span class="num up">'+S.hi.toFixed(2)+'</span></div>'+
+     '<div><i>最低</i><span class="num dn">'+S.lo.toFixed(2)+'</span></div>'+
+     '<div><i>成交额</i><span class="num">'+S.amt+'</span></div>'+
+     '<div><i>成交量</i><span class="num">'+S.vol+'</span></div>'+
+     '<div><i>换手率</i><span class="num">'+S.turn+'</span></div>'+
+     '<div><i>振幅</i><span class="num">'+S.amp+'</span></div>'+
+     '<div><i>市盈率</i><span class="num">'+S.pe+'</span></div>'+
+     '<div><i>市净率</i><span class="num">'+S.pb+'</span></div>'+
+     '<div><i>总市值</i><span class="num">'+S.mcap+'</span></div>'+
+     '<div><i>涨停/跌停</i><span class="num">'+(S.zts||(S.pc*1.1).toFixed(2))+' / '+(S.pc*0.9).toFixed(2)+'</span></div>';
+  }
+  // 五档盘口（围绕现价按 0.01 摆）
+  const two=document.querySelectorAll('.two > div');
+  if(two.length){
+    const box=two[0]; box.querySelectorAll('.lv').forEach(e=>e.remove());
+    const frag=document.createDocumentFragment();
+    const dt=S.px>=10?0.01:(S.px>=5?0.01:0.01);
+    for(let i=5;i>=1;i--){
+      const d=document.createElement('div'); d.className='lv';
+      d.innerHTML='<span class="s">卖'+i+'</span><span class="num">'+(S.px+dt*i).toFixed(2)+'</span><span class="num fl">'+(28+((i*137+cd.length*31)%900))+'</span>';
+      frag.appendChild(d);
+    }
+    for(let i=1;i<=5;i++){
+      const d=document.createElement('div'); d.className='lv';
+      if(i===1){ d.style.borderTop='1px solid var(--line)'; }
+      d.innerHTML='<span class="s">买'+i+'</span><span class="num">'+(S.px-dt*i).toFixed(2)+'</span><span class="num fl">'+(35+((i*211+cd.length*17)%1200))+'</span>';
+      frag.appendChild(d);
+    }
+    box.appendChild(frag);
+    // 成交明细
+    const tb=two[1]; tb.querySelectorAll('.tick').forEach(e=>e.remove());
+    const t2=document.createDocumentFragment();
+    for(let i=0;i<10;i++){
+      const d=document.createElement('div'); d.className='tick';
+      const p=+(S.px+((i*37)%7-3)*0.01).toFixed(2);
+      d.innerHTML='<i>13:'+String(29-Math.floor(i/2)).padStart(2,'0')+'</i><span class="num '+(p>=S.px?'up':'dn')+'">'+p.toFixed(2)+'</span><span class="num fl">'+(11+((i*193)%480))+'</span>';
+      t2.appendChild(d);
+    }
+    tb.appendChild(t2);
+  }
+  // 我们的建议
+  const ad=document.querySelector('.advice');
+  if(ad){ ad.querySelector('.act').textContent=S.act;
+    ad.querySelector('.why').textContent=S.why;
+    const cells=ad.querySelectorAll('.lv3 > div');
+    if(cells.length===3){
+      cells[0].innerHTML='<i>建议买入区</i><span class="num">'+S.buy+'</span>';
+      cells[1].innerHTML='<i>第一目标</i><span class="num">'+S.t1+'</span>';
+      cells[2].innerHTML='<i>止损</i><span class="num dn">'+S.stop+'</span>';
+    }
+  }
+  // 异动条
+  const al=document.querySelector('.alertline .d');
+  if(al){ al.innerHTML=S.alert==='—'?'<span style="color:#8A857B">暂无个股异动</span>':'<b class="'+(up?'up':'dn')+'">'+S.alert+'</b>'; }
+  // 跑马灯：两个 .tk 同内容
+  const tks=document.querySelectorAll('#drawer .ticker .tk');
+  let squote='';
+  (S.tk||[]).forEach((t,i)=>{
+    const m=t.match(/^(\d[\d:]*)\s*(.*)$/); const tm=m?m[1]:'', tx=m?m[2]:t;
+    squote+='<span class="'+(i%2?'r':'g')+'">'+tm+' '+tx+' <i>|</i></span>';
+  });
+  tks.forEach(k=>{ k.innerHTML='<b>'+showNm+' '+cd+'</b>'+squote; });
+  // 分时标题时间
+  const h3=document.querySelector('.pagegrid .col .box h3');
+  if(h3 && h3.textContent.indexOf('分时')>-1){
+    h3.innerHTML='分时 · 09:00—13:30　<span style="color:#2F6BD8;font-weight:400">■ 价格</span>　<span style="color:#E8952A;font-weight:400">■ 均价</span>　<span style="color:#B08A4A;font-weight:400">● 资讯</span>';
+  }
+  // 资讯流：先铺静态，再重启定时器
+  const nbx=document.getElementById('dnews');
+  if(nbx && nbx.closest('.box')){ const hh=nbx.closest('.box').querySelector('h3');
+    if(hh) hh.innerHTML='公告与资讯 · '+(S.sec||'其他')+' <span class="live"><i></i>实时刷新</span>'; }
+  const box=document.getElementById('dnews');
+  if(box){
+    box.innerHTML='';
+    (S.news||[]).slice(0,2).forEach((n,i)=>{ const d=document.createElement('div'); d.className='n';
+      d.innerHTML='<time>'+n[0]+'</time><span>'+n[1]+'</span>'; box.appendChild(d); });
+  }
+  const sg=document.getElementById('dsug');
+  if(sg){
+    sg.querySelector('#sgAct').textContent=S.act;
+    sg.querySelector('#sgBuy').textContent=S.buy;
+    sg.querySelector('#sgT1').textContent=S.t1;
+    sg.querySelector('#sgStop').textContent=S.stop;
+  }
+  if(newsTimer){ clearInterval(newsTimer); newsTimer=null; }
+  nf=2;
+  document.getElementById('drawer').classList.add('on');
+  document.getElementById('drawer').scrollTop=0;
+  drawLine('cv',false); drawLine('kv2',true);
+  setTimeout(fitRight2,0);
+  startNewsFlow();
+}
+function closeD(){document.getElementById('drawer').classList.remove('on')}
+
+/* ================= 分时图：价格线+均价线+昨收基准+涨跌幅轴+成交量 ================= */
+function drawIntraday(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const PC=(CUR&&CUR.pc)||9.77;        // 昨收（示意；正式版取 f60/100）
+  const L=64, R=54, T=8, volH=46, XA=16;   // 左右留轴、底部时间轴
+  const priceH=h-volH-XA-T;
+  const n=241;
+  // 造走势：开盘 9.78 冲高 9.79 后回落（示意）
+  let v=((CUR&&CUR.open)||9.78); const px=[], avg=[], vol=[];
+  for(let i=0;i<n;i++){
+    const drift = i<20? 0.004 : i<70? -0.004 : i<150? -0.001 : 0.004;
+    v += drift + (Math.random()-0.5)*0.022;
+    px.push(v);
+    const prev = i? avg[i-1]*i : 0;
+    avg.push((prev+v)/(i+1));
+    vol.push(20+Math.random()*80*(i<15?1.8:1));
+  }
+  // 收束到「今开 → 现价」，波动幅度不超关键值的最高/最低
+  const tx=(CUR&&CUR.px)||PC, to=(CUR&&CUR.open)||PC;
+  const rawMin=Math.min.apply(null,px), rawMax=Math.max.apply(null,px), rs=(rawMax-rawMin)||1;
+  const baseHi=(CUR&&CUR.hi)?CUR.hi:Math.max(to,tx);
+  const baseLo=(CUR&&CUR.lo)?CUR.lo:Math.min(to,tx);
+  const amp=(baseHi-baseLo)*0.5;
+  for(let i=0;i<n;i++) px[i]=to+(tx-to)*i/(n-1)+((px[i]-rawMin)/rs-0.5)*amp*Math.sin(Math.PI*i/(n-1));
+  px[0]=to; px[n-1]=tx;
+  for(let i=0;i<n;i++){ const prev=i?avg[i-1]*i:0; avg[i]=(prev+px[i])/(i+1); }
+  let hi=Math.max(baseHi,tx,to,PC,Math.max.apply(null,px));
+  let lo=Math.min(baseLo,tx,to,PC,Math.min.apply(null,px));
+  const pd=(hi-lo)*0.05; hi=hi+pd; lo=lo-pd;
+  const X=i=>L+(w-L-R)*i/(n-1);
+  const Y=p=>T+priceH*(hi-p)/(hi-lo);
+  const YV=m=>h-XA-volH*(m-0)/ (Math.max(...vol)||1) ;
+
+  // 网格 + 昨收虚线
+  g.lineWidth=1;
+  for(let i=0;i<=2;i++){
+    const y=T+priceH*i/2+0.5;
+    g.strokeStyle='#F0EBDD'; g.beginPath(); g.moveTo(L,y); g.lineTo(w-R,y); g.stroke();
+  }
+  g.save(); g.setLineDash([5,4]); g.strokeStyle='#C9C2B2';
+  g.beginPath(); g.moveTo(L,Y(PC)); g.lineTo(w-R,Y(PC)); g.stroke(); g.restore();
+
+  // 成交量柱
+  const bw=Math.max(1,(w-L-R)/n-0.6), vmax=Math.max(...vol);
+  vol.forEach((m,i)=>{
+    const x=X(i), yv=h-XA-volH*m/vmax;
+    g.fillStyle = (i&&px[i]>=px[i-1]) ? 'rgba(192,57,43,.55)' : 'rgba(29,138,92,.55)';
+    g.fillRect(x-bw/2,yv,bw,h-XA-yv);
+  });
+
+  // 价格线（蓝）
+  g.beginPath(); g.moveTo(X(0),Y(px[0]));
+  px.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.lineTo(X(n-1),Y(px[n-1])); g.lineTo(X(n-1),T+priceH); g.lineTo(X(0),T+priceH); g.closePath();
+  const grd=g.createLinearGradient(0,T,0,T+priceH);
+  grd.addColorStop(0,'rgba(47,107,216,.16)'); grd.addColorStop(1,'rgba(47,107,216,0)');
+  g.fillStyle=grd; g.fill();
+  g.beginPath(); g.moveTo(X(0),Y(px[0]));
+  px.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.strokeStyle='#2F6BD8'; g.lineWidth=1.5; g.stroke();
+
+  // 均价线（橙）
+  g.beginPath(); g.moveTo(X(0),Y(avg[0]));
+  avg.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.strokeStyle='#E8952A'; g.lineWidth=1.4; g.stroke();
+
+  // 轴标签（画在线之上，带白底防止被曲线压住）
+  g.font='11px Consolas,monospace'; g.textBaseline='middle';
+  const pct=x=>((x-PC)/PC*100).toFixed(2)+'%';
+  const tag=(t,x,y,align,col)=>{
+    const wd=g.measureText(t).width+4;
+    g.fillStyle='rgba(255,255,255,.92)';
+    g.fillRect(align==='right'? x-wd : x, y-7, wd, 14);
+    g.fillStyle=col; g.textAlign=align; g.fillText(t,x,y);
+  };
+  tag(fmtNum(hi),L-8,Y(hi)+6,'right','#C0392B');
+  tag(fmtNum(PC),L-8,Y(PC),'right','#8A857B');
+  tag(fmtNum(lo),L-8,Y(lo)-6,'right','#1D8A5C');
+  tag(pct(hi),w-R+8,Y(hi)+6,'left','#C0392B');
+  tag(pct(PC),w-R+8,Y(PC),'left','#8A857B');
+  tag(pct(lo),w-R+8,Y(lo)-6,'left','#1D8A5C');
+
+  // 资讯标记（黄点 + 竖虚线）
+  const PT=(CUR&&CUR.pt)?CUR.pt:['资讯','资讯','资讯'];
+  PT.slice(0,3).forEach((t,k)=>{ const i=[28,96,168][k];
+    const x=X(i), y=Y(px[i]);
+    g.save(); g.setLineDash([2,3]); g.strokeStyle='rgba(176,138,74,.7)';
+    g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+priceH); g.stroke(); g.restore();
+    g.beginPath(); g.arc(x,y,3.4,0,7); g.fillStyle='#B08A4A'; g.fill();
+    g.fillStyle='#8A6B33'; g.font='10.5px "Microsoft YaHei",sans-serif'; g.textAlign='center';
+    g.fillText(t, x, T+9);
+  });
+
+  // 时间轴
+  g.fillStyle='#8A857B'; g.font='11px Consolas,monospace'; g.textAlign='center';
+  [[0,'09:00'],[120,'11:00'],[240,'13:30']].forEach(([i,t])=>{
+    g.fillText(t,X(i),h-5);
+  });
+}
+
+/* ================= 日K：蜡烛 + MA5/10/20/60 + 成交量 ================= */
+/* 数字统一格式：千分位逗号，两位小数 */
+function fmtNum(n,dec){
+  dec=(dec==null?2:dec);
+  const neg=n<0; let s=Math.abs(n).toFixed(dec);
+  const a=s.split('.');
+  a[0]=a[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return (neg?'-':'')+a.join('.');
+}
+function fmtInt(n){
+  const neg=n<0; let s=String(Math.abs(Math.round(n)));
+  s=s.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return (neg?'-':'')+s;
+}
+/* ---------- 大盘分时（全盘合计，示意；正式版取指数 trends2） ---------- */
+function drawIndex(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const LI=window.__IDX||null; const PC=LI?LI.y:23299.67, OPN=LI?(LI.o||LI.y):23305.20, CURP=LI?LI.z:23486.12, HI=LI?(LI.h||LI.z):23512.60, LO=LI?(LI.l||LI.z):23278.30;
+  const L=88, R=64, T=12, volH=52, XA=16;
+  const priceH=h-volH-XA-T;
+  const n=241, px=[], avg=[], vol=[];
+  let v=OPN;
+  for(let i=0;i<n;i++){
+    const drift = i<30? 0.20 : i<90? -0.16 : i<160? 0.05 : 0.14;
+    v += drift + (Math.random()-0.5)*2.4;
+    px.push(v);
+    const prev = i? avg[i-1]*i : 0;
+    avg.push((prev+v)/(i+1));
+    vol.push(20+Math.random()*80*(i<20?1.8:(i>110&&i<125?1.5:1)));
+  }
+  const rawMin=Math.min(...px), rawMax=Math.max(...px), rs=(rawMax-rawMin)||1;
+  const amp=(HI-LO)*0.85;
+  for(let i=0;i<n;i++) px[i]=OPN+(CURP-OPN)*i/(n-1)+((px[i]-rawMin)/rs-0.5)*amp*Math.sin(Math.PI*i/(n-1));
+  px[0]=OPN; px[n-1]=CURP;
+  for(let i=0;i<n;i++){ const prev=i?avg[i-1]*i:0; avg[i]=(prev+px[i])/(i+1); }
+  let hi=Math.max(HI,CURP,OPN,PC,...px), lo=Math.min(LO,CURP,OPN,PC,...px);
+  const pd=(hi-lo)*0.035; hi+=pd; lo-=pd;
+  const X=i=>L+(w-L-R)*i/(n-1);
+  const Y=p=>T+priceH*(hi-p)/(hi-lo);
+  const vmax=Math.max(...vol);
+
+  g.lineWidth=1; g.strokeStyle='#F2EDE0';
+  for(let i=0;i<=3;i++){ const y=T+priceH*i/3+0.5; g.beginPath(); g.moveTo(L,y); g.lineTo(w-R,y); g.stroke(); }
+  // 上午/下午分隔
+  g.save(); g.setLineDash([3,3]); g.strokeStyle='#E5DECC';
+  const xm=-99; g.beginPath(); g.moveTo(xm,T); g.lineTo(xm,h-XA); g.stroke(); g.restore();
+  // 昨收虚线
+  g.save(); g.setLineDash([5,4]); g.strokeStyle='#C9C2B2';
+  g.beginPath(); g.moveTo(L,Y(PC)); g.lineTo(w-R,Y(PC)); g.stroke(); g.restore();
+
+  // 成交量
+  const bw=Math.max(1,(w-L-R)/n-0.6);
+  vol.forEach((m,i)=>{ const x=X(i), yv=h-XA-volH*m/vmax;
+    g.fillStyle=(i&&px[i]>=px[i-1])?'rgba(192,57,43,.5)':'rgba(29,138,92,.5)';
+    g.fillRect(x-bw/2,yv,bw,h-XA-yv); });
+
+  // 面积
+  g.beginPath(); g.moveTo(X(0),Y(px[0]));
+  px.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.lineTo(X(n-1),T+priceH); g.lineTo(X(0),T+priceH); g.closePath();
+  const grd=g.createLinearGradient(0,T,0,T+priceH);
+  grd.addColorStop(0,'rgba(47,107,216,.14)'); grd.addColorStop(1,'rgba(47,107,216,0)');
+  g.fillStyle=grd; g.fill();
+  // 指数线
+  g.beginPath(); g.moveTo(X(0),Y(px[0])); px.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.strokeStyle='#2F6BD8'; g.lineWidth=1.6; g.stroke();
+  // 均价线
+  g.beginPath(); g.moveTo(X(0),Y(avg[0])); avg.forEach((p,i)=>g.lineTo(X(i),Y(p)));
+  g.strokeStyle='#E8952A'; g.lineWidth=1.4; g.stroke();
+
+  // 轴
+  g.font='11px Consolas,monospace'; g.textBaseline='middle';
+  const pct=x=>((x-PC)/PC*100).toFixed(2)+'%';
+  const tag=(t,x,y,al,col)=>{ const wd=g.measureText(t).width+4;
+    g.fillStyle='rgba(255,255,255,.92)';
+    g.fillRect(al==='right'?x-wd:x,y-7,wd,14);
+    g.fillStyle=col; g.textAlign=al; g.fillText(t,x,y); };
+  tag(fmtNum(hi),L-8,Y(hi)+6,'right','#C0392B');
+  tag(fmtNum(PC),L-8,Y(PC),'right','#8A857B');
+  tag(fmtNum(lo),L-8,Y(lo)-6,'right','#1D8A5C');
+  tag(pct(hi),w-R+8,Y(hi)+6,'left','#C0392B');
+  tag(pct(PC),w-R+8,Y(PC),'left','#8A857B');
+  tag(pct(lo),w-R+8,Y(lo)-6,'left','#1D8A5C');
+
+  // 时间轴
+  g.fillStyle='#A39C8D'; g.font='10.5px Consolas,monospace'; g.textAlign='center';
+  [['9:00',0],['10:00',60],['11:00',120],['12:00',180],['13:30',240]].forEach(([t,i])=>{
+    const x=Math.min(Math.max(X(i),L+16),w-R-16);
+    g.fillText(t,x,h-4);
+  });
+  // 现价点
+  const xe=X(n-1), ye=Y(px[n-1]);
+  g.beginPath(); g.arc(xe,ye,3,0,7); g.fillStyle='#2F6BD8'; g.fill();
+  // 盘中事件标注（示意；正式版按分时异动接口打点）
+  [[38,'电子权值强',1],[108,'金融转强',1],[168,'航运走扬',-1],[222,'尾盘拉升',1]].forEach(([i,txt,dir])=>{
+    const x=X(i), y=Y(px[i]);
+    g.save(); g.setLineDash([2,3]); g.strokeStyle='#D9D0BC'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-dir*20); g.stroke(); g.restore();
+    g.beginPath(); g.arc(x,y,2.2,0,7); g.fillStyle='#A98A4E'; g.fill();
+    const ty=y-dir*20+dir*7;
+    g.font='11px "Microsoft YaHei",sans-serif';
+    const wd=g.measureText(txt).width+9;
+    let tx=Math.min(Math.max(x-wd/2,L+2),w-R-wd-2);
+    g.fillStyle='rgba(255,255,255,.95)'; g.fillRect(tx,ty-8,wd,16);
+    g.fillStyle='#7A6636'; g.textAlign='center'; g.fillText(txt,tx+wd/2,ty);
+    g.textAlign='left';
+  });
+}
+function redrawIdx(){ const c=document.getElementById('cvIdx'); if(c) drawIndex(c); }
+redrawIdx(); window.addEventListener('resize',()=>{redrawIdx();});
+
+function drawK(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const L=66,R=10,T=22,volH=40,XA=14,n=90;
+  const kh=h-volH-XA-T;
+  let c=((CUR&&CUR.pc)||9.77)*0.93; const K=[];
+  for(let i=0;i<n;i++){
+    const bs=c*0.022;
+    const o=c, ch=(Math.random()-0.48)*bs, cl=Math.max(0.5,o+ch);
+    const hiM=Math.max(o,cl)+Math.random()*bs*0.45, loM=Math.min(o,cl)-Math.random()*bs*0.45;
+    K.push({o,c:cl,h:hiM,l:loM,v:20+Math.random()*80});
+    c=cl;
+  }
+  // 末根收在当前现价，整段等比缩放，保证与关键值一致
+  if(CUR&&CUR.px&&K[n-1].c){ const sc=CUR.px/K[n-1].c; K.forEach(k=>{k.o*=sc;k.c*=sc;k.h*=sc;k.l*=sc;}); }
+  const ma=k=>K.map((_,i)=>{ const a=K.slice(Math.max(0,i-k+1),i+1); return a.reduce((s,x)=>s+x.c,0)/a.length; });
+  const M5=ma(5),M10=ma(10),M20=ma(20),M60=ma(60);
+  const hi=Math.max(...K.map(x=>x.h)), lo=Math.min(...K.map(x=>x.l));
+  const pad=(hi-lo)*0.06; const HI=hi+pad, LO=lo-pad;
+  const X=i=>L+(w-L-R)*(i+0.5)/n, Y=p=>T+kh*(HI-p)/(HI-LO);
+  const bw=Math.max(1.2,(w-L-R)/n*0.62);
+  // 网格
+  g.strokeStyle='#F0EBDD'; g.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=T+kh*i/3+.5;g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();}
+  // 成交量
+  const vmax=Math.max(...K.map(x=>x.v));
+  K.forEach((k,i)=>{const yv=h-XA-volH*k.v/vmax;
+    g.fillStyle=k.c>=k.o?'rgba(192,57,43,.5)':'rgba(29,138,92,.5)';
+    g.fillRect(X(i)-bw/2,yv,bw,h-XA-yv);});
+  // 蜡烛
+  K.forEach((k,i)=>{
+    const up=k.c>=k.o, col=up?'#C0392B':'#1D8A5C';
+    g.strokeStyle=col; g.fillStyle=col; g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(i),Y(k.h)); g.lineTo(X(i),Y(k.l)); g.stroke();
+    const y1=Y(Math.max(k.o,k.c)), y2=Y(Math.min(k.o,k.c));
+    if(up){ g.fillStyle='#fff'; g.fillRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1)); g.strokeRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1)); }
+    else  { g.fillRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1)); }
+  });
+  // 均线
+  const line=(arr,col)=>{g.beginPath();arr.forEach((p,i)=>{i?g.lineTo(X(i),Y(p)):g.moveTo(X(i),Y(p))});g.strokeStyle=col;g.lineWidth=1.2;g.stroke();};
+  line(M5,'#E8952A'); line(M10,'#2F6BD8'); line(M20,'#9B59B6'); line(M60,'#7F8C8D');
+  // 轴
+  g.font='11px Consolas,monospace'; g.textBaseline='middle'; g.textAlign='right'; g.fillStyle='#8A857B';
+  g.fillText(HI.toFixed(2),L-6,T+8); g.fillText(((HI+LO)/2).toFixed(2),L-6,T+kh/2); g.fillText(LO.toFixed(2),L-6,T+kh-2);
+  // 图例
+  g.textAlign='left'; g.font='11px "Microsoft YaHei",sans-serif';
+  [['MA5','#E8952A'],['MA10','#2F6BD8'],['MA20','#9B59B6'],['MA60','#7F8C8D']].forEach(([t,col],i)=>{
+    g.fillStyle=col; g.fillRect(L+4+i*52,T-14,12,2); g.fillStyle='#8A857B'; g.fillText(t,L+20+i*52,T-13);
+  });
+}
+
+/* 板块资讯池（设计稿示意；正式版接台湾财经媒体与 TWSE 重大讯息） */
+const SECTOR_NEWS={
+ '半导体':[['14:22','台积电 2 奈米月产能传上修至 6 万片'],['14:27','SEMI：明年全球晶圆设备支出创新高'],['14:32','IC 设计库存去化结束，订单回补'],['14:37','外资买超半导体权值股 128 亿元']],
+ '电子代工':[['14:21','AI 服务器第四季出货季增 28%'],['14:26','GB300 机柜放量，代工三雄营收创高'],['14:31','笔电旺季不旺，品牌厂下修出货'],['14:36','电子代工指数涨 1.8%']],
+ '金融 · 金控':[['14:20','金控前 11 月获利 1.2 兆，创同期新高'],['14:25','寿险评价利益回升，净值比改善'],['14:30','央行理监事会利率连四冻'],['14:35','外资买超金控 62 亿元']],
+ '航运 · 航空':[['14:19','SCFI 运价指数连四周上涨'],['14:24','红海绕行持续，欧洲线运价涨 8%'],['14:29','航空货运旺季，载货率升至 92%'],['14:34','货柜三雄今日同步走扬']],
+ '塑化':[['14:18','PVC 现货报价周跌 2.1%'],['14:23','中国塑化需求疲弱，库存去化缓慢'],['14:28','布兰特原油回落至 72 美元'],['14:33','台塑四宝 11 月营收月减']],
+ '电信':[['14:17','5G 用户渗透率突破 45%'],['14:22','电信三雄 11 月 EPS 持平'],['14:27','企业专网订单年增 25%'],['14:32','频谱共用方案过关，偏乡覆盖提速']],
+ '食品 · 零售':[['14:16','统一 11 月营收年增 6.2%'],['14:21','饲料成本回落，食品厂毛利率改善'],['14:26','超商鲜食销售年增 9%'],['14:31','春节备货启动，渠道库存回补']],
+ '钢铁':[['14:15','中钢明年第一季盘价开平高盘'],['14:20','中国粗钢减产，亚洲钢价回稳'],['14:25','镍价回落，不锈钢成本压力减轻'],['14:30','基建需求回温，钢筋出货增']]
+};
+/* 第二页资讯流：每 4 秒顶部蹦一条（示意数据） */
+const NEWSFLOW=[
+ ['12:33','台积电盘中冲上 1,090，创波段新高'],
+ ['12:35','公司公告：12 月营收年增 18.6%'],
+ ['12:37','外资今日买超电子权值股 128 亿元'],
+ ['12:39','机构快评：先进制程报价调涨，毛利率看升'],
+ ['12:41','同板块 联电 / 世界先进 同步走扬'],
+ ['12:43','加权指数涨 186 点，站上 23,480']
+];
+let nf=0, newsTimer=null;
+function startNewsFlow(){
+  if(newsTimer) return;
+  newsTimer=setInterval(()=>{
+    const box=document.getElementById('dnews'); if(!box) return;
+    const SN=(SECTOR_NEWS[(CUR&&CUR.sec)]||[]);
+    const FL=(CUR&&CUR.news&&CUR.news.length)?CUR.news.concat(SN):NEWSFLOW;
+    const [t,txt]=FL[nf++%FL.length];
+    const d=document.createElement('div');
+    d.className='n in';
+    d.innerHTML='<time>'+t+'</time><span><span class="flash">新</span>'+txt+'</span>';
+    box.insertBefore(d,box.firstChild);
+    while(box.children.length>8) box.removeChild(box.lastChild);
+    setTimeout(()=>d.classList.remove('in'),950);
+  },4000);
+}
+function drawLine(id,isK){
+  const cv=document.getElementById(id); if(!cv) return;
+  isK? drawK(cv) : drawIntraday(cv);
+}
+
+/* 深链：#d=605599 直接打开该股 */
+(function(){
+  const m=location.hash.match(/^#d=(\w+)/); if(!m) return;
+  const v=m[1], hit=DATA.find(r=>r.cd===v);
+  setTimeout(()=>openD(v, hit?hit.nm:v), 120);
+})();
+
+/* 首屏预填：默认展示台积电，不自动进入第二页 */
+setTimeout(function(){ try{ openD('2330','台积电'); closeD(); }catch(e){} },80);
+
+
+/* 右栏高度锁到左侧列表同高：持仓顶端与左侧第一个板块头齐平，研判吃掉剩余空间 */
+function fitRight2(){
+  const g=document.querySelector('.pagegrid'); if(!g) return;
+  const cs=g.querySelectorAll(':scope > .col'); if(cs.length<2) return;
+  const lh=cs[0].getBoundingClientRect().height;
+  if(lh>200) cs[1].style.height=lh+'px';
+}
+window.addEventListener('resize',fitRight2);
+
+function fitRcol(){
+  const w=document.querySelector('.wrap'); if(!w) return;
+  const l=w.querySelector(':scope > .panel'), r=w.querySelector(':scope > .rcol');
+  if(!l||!r) return;
+  const top=w.getBoundingClientRect().top+window.scrollY;
+  const avail=window.innerHeight-top-16;
+  const lh=l.getBoundingClientRect().height;
+  const H=Math.max(360,Math.min(lh,avail));
+  r.style.height=H+'px';
+  const g=r.querySelector('.panel.grow');
+  if(g){ const gh=Math.max(130,H-165-159-24); g.style.height=gh+'px'; g.style.flex='0 0 '+gh+'px'; }
+}
+window.addEventListener('load',fitRcol);
+window.addEventListener('resize',fitRcol);
+setTimeout(fitRcol,120); setTimeout(fitRcol,600);
+
+/* 状态点闪烁，示意"在跳" */
+setInterval(()=>{
+  if(window.__LIVE) return;
+  const d=document.getElementById('dot'), t=document.getElementById('liveTxt');
+  const now=new Date(); const s=String(now.getSeconds()).padStart(2,'0');
+  t.textContent='行情 14:'+String(now.getMinutes()).padStart(2,'0')+':'+s+' · 本机直连';
+},1000);
+</script>
+
+<script>
+/* ===== 实时数据层（v2.1）=====
+   data.json 由云端每 5 分钟抓证交所 mis 生成；本地没有该文件时继续用示意数据。
+   页面每 30 秒重取一次，点开个股时用的是最新价。 */
+(function(){
+  const F=(x,d)=>Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const SG=x=>x>=0?'+':'';
+  const B=(x)=>Number(x).toFixed(x<100?2:1);
+
+  function advise(px,chg){
+    if(chg>=3) return {act:'强势，回踩五日线接',
+      why:'当日涨 '+chg.toFixed(2)+'%，明显强于加权指数，动能足但短线乖离偏大，不追高。等回踩 '+B(px*0.97)+' 一带接，冲目标一先减半，破 '+B(px*0.94)+' 走。',
+      buy:B(px*0.965)+' – '+B(px*0.985), t1:B(px*1.05)+' / '+B(px*1.10), stop:B(px*0.94)};
+    if(chg>0) return {act:'偏强，分批接',
+      why:'当日涨 '+chg.toFixed(2)+'%，走势比大盘稳，属温和偏强。买区只在 '+B(px*0.975)+' – '+B(px*0.995)+'，站不上就不动手，破 '+B(px*0.955)+' 走。',
+      buy:B(px*0.975)+' – '+B(px*0.995), t1:B(px*1.04)+' / '+B(px*1.08), stop:B(px*0.955)};
+    if(chg>-2) return {act:'震荡，等站稳再接',
+      why:'当日 '+chg.toFixed(2)+'%，在平盘附近来回，方向没选。要接就等它站回 '+B(px*1.005)+' 之上再谈，贴着买区下沿接，破 '+B(px*0.96)+' 走。',
+      buy:B(px*0.985)+' – '+B(px*1.005), t1:B(px*1.035)+' / '+B(px*1.07), stop:B(px*0.96)};
+    return {act:'偏弱，先看不动',
+      why:'当日 '+chg.toFixed(2)+'%，走势弱于大盘，接刀不划算。先空手看着，等它站回 '+B(px*1.02)+' 再考虑，跌破 '+B(px*0.955)+' 这一段就不用看了。',
+      buy:'站回 '+B(px*1.02)+' 再谈', t1:B(px*1.05)+' / '+B(px*1.09), stop:B(px*0.955)};
+  }
+
+  function applyStock(cd,q){
+    const chg=(q.z/q.y-1)*100, ad=advise(q.z,chg);
+    let o=STK[cd];
+    if(!o){ STK[cd]={}; o=STK[cd]; o.pt=['','','']; o.alert='—'; o.tk=['本机行情直连']; o.news=[]; }
+    Object.assign(o,{pc:q.y,px:q.z,open:(q.o||q.y),hi:(q.h||q.z),lo:(q.l||q.z),
+      vol:q.v?(q.v/10000).toFixed(2)+' 万张':'—',
+      amt:q.amt?(q.amt>=1?q.amt.toFixed(1)+' 亿':Math.round(q.amt*1000)+' 万'):'—',
+      act:ad.act, why:ad.why, buy:ad.buy, t1:ad.t1, stop:ad.stop,
+      alert:ad.act, nm:q.n||''});
+    return {chg:chg, ad:ad};
+  }
+
+  function paintRow(row,q){
+    const chg=(q.z/q.y-1)*100, c=chg>=0?'up':'dn';
+    const inRecs=row.closest('#recs');
+    if(inRecs){
+      row.querySelector('div[style*="text-align:right"]').innerHTML =
+        '<div class="num '+c+'" style="font-weight:600">'+F(q.z,2)+'</div><div class="num '+c+'" style="font-size:12.5px">'+SG(chg)+F(chg,2)+'%</div>';
+    }else{
+      const el=row.querySelector(':scope > div.num');
+      if(el){ el.className='num '+c; el.textContent=SG(chg)+F(chg,2)+'%'; }
+    }
+  }
+
+  function paint(d){
+    const st=d.stocks||{}, ix=d.indices||{};
+    /* 个股 */
+    for(const cd in st) applyStock(cd,st[cd]);
+    /* 列表 */
+    DATA.forEach(r=>{ const q=st[r.cd]; if(!q) return;
+      r.px=q.z; r.chg=+((q.z/q.y-1)*100).toFixed(2); });
+    const list=document.getElementById('list');
+    if(!window.__PAINTED){
+      list.innerHTML=''; GRP=[]; gi=0; buildGroups(); renderMore(); renderMore(); renderMore();
+      window.__PAINTED=true;
+    }else{
+      list.querySelectorAll('.row[data-cd]').forEach(el=>{
+        const q=st[el.dataset.cd]; if(!q) return;
+        const chg=(q.z/q.y-1)*100, c=chg>=0?'up':'dn';
+        const px=el.querySelector('.px'), pc=el.querySelectorAll('.num')[1];
+        if(px){ px.className='px num '+c; px.textContent=F(q.z,2); }
+        if(pc){ pc.className='num '+c; pc.textContent=SG(chg)+F(chg,2)+'%'; }
+      });
+    }
+    /* 指数卡 */
+    const order=['t00','o00','t13','t17'];
+    document.querySelectorAll('.icard').forEach((card,i)=>{
+      if(i>=order.length) return;
+      const q=ix[order[i]]; if(!q) return;
+      const pct=(q.z/q.y-1)*100, c=pct>=0?'up':'dn';
+      card.querySelector('.v').className='v num '+c;
+      card.querySelector('.v').textContent=F(q.z,2);
+      card.querySelector('.d').className='d num '+c;
+      card.querySelector('.d').innerHTML=SG(q.z-q.y)+F(q.z-q.y,2)+' &nbsp;'+SG(pct)+F(pct,2)+'%';
+    });
+    /* 大盘头 */
+    const w=ix.t00;
+    if(w){
+      const pct=(w.z/w.y-1)*100, c=pct>=0?'up':'dn';
+      const ip=document.getElementById('ixPx'), ic=document.getElementById('ixChg');
+      if(ip){ ip.className='big num '+c; ip.textContent=F(w.z,2); }
+      if(ic){ ic.className='chg num '+c; ic.innerHTML=SG(w.z-w.y)+F(w.z-w.y,2)+' &nbsp;'+SG(pct)+F(pct,2)+'%'; }
+      window.__IDX={y:w.y,o:w.o,h:w.h,l:w.l,z:w.z};
+      try{ redrawIdx(); }catch(e){}
+    }
+    /* 推荐 / 持仓 */
+    document.querySelectorAll('#recs .hold-row,#holds .hold-row').forEach(row=>{
+      const q=st[row.dataset.cd]; if(q) paintRow(row,q);
+    });
+    /* 顶部时间 */
+    window.__LIVE=true;
+    const t=document.getElementById('liveTxt');
+    if(t) t.textContent='实时 · 数据 '+d.generated_at.slice(5,16)+'（云端每 5 分钟更新）';
+    const ts=document.querySelector('.phead .ts');
+    if(ts) ts.textContent='行情核实 '+d.generated_at.slice(5,16)+' · TWSE';
+  }
+
+  const FALLBACK='https://raw.githubusercontent.com/leotao1970/kanpan-tw/main/data.json';
+  function get(u){
+    return fetch(u+(u.indexOf('?')>-1?'&':'?')+'_='+Date.now(),{cache:'no-store'})
+      .then(r=>{ if(!r.ok) throw 0; return r.json(); });
+  }
+  function pull(){
+    get('data.json')
+      .catch(()=>get(FALLBACK))
+      .then(d=>{ try{ paint(d); }catch(e){ console.warn('paint',e); } })
+      .catch(()=>{ const t=document.getElementById('liveTxt');
+        if(t && !window.__LIVE) t.textContent='示意数据 · 云端数据源未连上'; });
+  }
+  pull();
+  setInterval(pull, 30000);
+})();
+</script>
+</body>
+</html>
