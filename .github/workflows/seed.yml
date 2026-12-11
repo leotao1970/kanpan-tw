@@ -1,0 +1,24 @@
+name: seed-page
+on:
+  push:
+    paths: ['.seed-trigger']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download page
+        run: |
+          curl -sSL -o index.html -w "http=%{http_code} size=%{size_download}\n" "https://aka.doubaocdn.com/s/Iy7nrlqxfJ"
+          ls -l index.html
+          grep -c "kanpan-tw/main/data.json" index.html || true
+          grep -c "实时数据层" index.html || true
+      - name: Commit
+        run: |
+          git config user.name "kanpan-bot"
+          git config user.email "kanpan-bot@users.noreply.github.com"
+          git add index.html
+          if git diff --staged --quiet; then echo "no change"; else git commit -m "seed index.html v2.2" && git push; fi
